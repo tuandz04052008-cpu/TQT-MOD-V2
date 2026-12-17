@@ -2,28 +2,27 @@
 name: TQT MOD iOS Build
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Check Apple SDK
+      - name: Check SDK
         run: |
           xcode-select -p
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Build ARM64 dylib
+      - name: Build ARM64
         run: |
           mkdir -p build
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
@@ -49,7 +48,7 @@ jobs:
           file build/libTQTMod.dylib
           xcrun lipo -info build/libTQTMod.dylib
 
-      - name: Upload artifact
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: TQT-MOD-v2-iOS-ARM64
