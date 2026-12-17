@@ -3,7 +3,9 @@ name: TQT MOD iOS Build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+
   workflow_dispatch:
 
 permissions:
@@ -11,24 +13,35 @@ permissions:
 
 jobs:
   build:
+    name: TQT MOD ARM64 Build
     runs-on: macos-15-intel
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Source
+        uses: actions/checkout@v4
 
-      - name: Check SDK
+      - name: Check Xcode and SDK
         run: |
+          set -e
           xcode-select -p
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Build ARM64
+      - name: Prepare Build
         run: |
+          set -e
           mkdir -p build
+          echo "Preparing TQT MOD..."
+
+      - name: Compile Dylib
+        run: |
+          set -euo pipefail
+
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 
           xcrun clang++ \
             -x objective-c++ \
+            -std=c++17 \
             -fobjc-arc \
             -fmodules \
             -arch arm64 \
@@ -41,15 +54,20 @@ jobs:
             -framework Foundation \
             -framework UIKit \
             -framework QuartzCore \
+            -framework CoreGraphics \
             -o build/libTQTMod.dylib
 
-      - name: Verify
+      - name: Verify Architecture
         run: |
+          set -e
           file build/libTQTMod.dylib
           xcrun lipo -info build/libTQTMod.dylib
+          xcrun otool -L build/libTQTMod.dylib
 
-      - name: Upload
+      - name: Upload Dylib Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TQT-MOD-v2-iOS-ARM64
           path: build/libTQTMod.dylib
+          if-no-files-found: error
+          retention-days: 30
