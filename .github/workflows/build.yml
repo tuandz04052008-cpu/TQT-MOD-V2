@@ -1,0 +1,56 @@
+
+name: TQT MOD iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Apple SDK
+        run: |
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build ARM64 dylib
+        run: |
+          mkdir -p build
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+
+          xcrun clang++ \
+            -x objective-c++ \
+            -fobjc-arc \
+            -fmodules \
+            -arch arm64 \
+            -dynamiclib \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=15.0 \
+            -install_name @rpath/libTQTMod.dylib \
+            TQTEntry.mm \
+            TQTMenu.mm \
+            -framework Foundation \
+            -framework UIKit \
+            -framework QuartzCore \
+            -o build/libTQTMod.dylib
+
+      - name: Verify
+        run: |
+          file build/libTQTMod.dylib
+          xcrun lipo -info build/libTQTMod.dylib
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TQT-MOD-v2-iOS-ARM64
+          path: build/libTQTMod.dylib
